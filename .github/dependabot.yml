@@ -11,6 +11,11 @@ updates:
     schedule:
       interval: "weekly"
     groups:
+      terraform-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
       terraform:
         patterns:
           - "*"
@@ -20,6 +25,11 @@ updates:
     schedule:
       interval: "weekly"
     groups:
+      github-actions-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
       github-actions:
         patterns:
           - "*"
