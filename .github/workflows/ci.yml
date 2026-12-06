@@ -46,7 +46,14 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq bats shellcheck age
+          sudo apt-get install -y -qq bats shellcheck
+          # age 1.4 from upstream: issue-age-key issues post-quantum keys only,
+          # and Ubuntu's age (1.1.1) makes classical ones. Same pin and digest
+          # as the offsite_backup role's defaults.
+          curl -fsSLo /tmp/age.tgz https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+          echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  /tmp/age.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/age.tgz -C /usr/local/bin --strip-components=1 age/age age/age-keygen
+          age --version
           pip install --quiet "ansible-core>=2.19,<3" "ansible-lint>=26,<27" "ruff>=0.16,<0.17" "pytest>=9,<10"
       - name: Shellcheck
         run: make shellcheck

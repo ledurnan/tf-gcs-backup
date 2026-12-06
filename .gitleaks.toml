@@ -10,6 +10,17 @@ useDefault = true
 
 # Additional custom rules for patterns not covered by defaults
 
+# gitleaks' built-in age rule only knows classical identities
+# (AGE-SECRET-KEY-1...). age 1.4 makes post-quantum ML-KEM-768 + X25519 keys by
+# default, whose identities read AGE-SECRET-KEY-PQ-1 followed by 58 bech32
+# characters. Same rule as the canonical config in myrunner/dev.
+[[rules]]
+id = "age-secret-key-pq"
+description = "age post-quantum identity (age 1.4+)"
+regex = '''AGE-SECRET-KEY-PQ-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}'''
+tags = ["key", "age", "post-quantum"]
+keywords = ["age-secret-key-pq"]
+
 [[rules]]
 id = "anthropic-api-key"
 description = "Anthropic API Key"

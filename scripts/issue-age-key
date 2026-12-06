@@ -103,7 +103,11 @@ set_prog("issue-age-key")
 
 NAMES = ("operator", "recovery")
 TRIES = 3
-SECRET_RE = re.compile(r"AGE-SECRET-KEY-1[0-9A-Z]+", re.IGNORECASE)
+# Classical identities are AGE-SECRET-KEY-1..., post-quantum ones (age 1.4+)
+# AGE-SECRET-KEY-PQ-1...
+SECRET_RE = re.compile(r"AGE-SECRET-KEY-(?:PQ-)?1[0-9A-Z]+", re.IGNORECASE)
+# A post-quantum (ML-KEM-768 + X25519) recipient; about 2,000 characters.
+PQ_PUBLIC_PREFIX = "age1pq1"
 PUBLIC_RE = re.compile(r"age1[0-9a-z]+")
 PR_SET_DUMPABLE = 4
 # Set on the run inside the guarded scope, so it doesn't try again.
@@ -409,6 +413,15 @@ class IssueAgeKey(Job):
         public = result.stdout.strip()
         if result.returncode != 0 or not PUBLIC_RE.fullmatch(public):
             raise Failed("age-keygen generated a key it can't read back", prefixed("age-keygen: ", result.stderr))
+        # New keys must be post-quantum: anything encrypted to a classical
+        # X25519 key can be recorded now and decrypted once 256-bit curves
+        # fall (cryptography baseline). age 1.4 makes post-quantum keys by
+        # default; an older age-keygen makes classical ones.
+        if not public.startswith(PQ_PUBLIC_PREFIX):
+            raise Failed(
+                "age-keygen made a classical (X25519) key, not a post-quantum one",
+                "Install age 1.4.0 or later, which makes post-quantum keys by default, and run issue-age-key again.",
+            )
         self.public = public
         secrets = [line for line in key.read_text(encoding="ascii").splitlines() if SECRET_RE.fullmatch(line)]
         if len(secrets) != 1:
@@ -483,7 +496,7 @@ class IssueAgeKey(Job):
         """None if pasted is the private key of the new pair; otherwise
         what is wrong with it."""
         if not SECRET_RE.fullmatch(pasted):
-            return "it isn't an age private key (AGE-SECRET-KEY-1...)"
+            return "it isn't an age private key (AGE-SECRET-KEY-PQ-1...)"
         result = run(["age-keygen", "-y"], input=pasted + "\n")
         if result.returncode != 0:
             return "age can't read it, which usually means a character is wrong or missing"

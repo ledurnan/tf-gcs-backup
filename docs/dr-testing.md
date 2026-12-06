@@ -205,7 +205,7 @@ Repeat this step once **per key** in the host table: the operator key,
 then the recovery key, and any other. Each pass proves that key on the
 newest object of every tier.
 
-**Load the key.** Copy the private key (the `AGE-SECRET-KEY-1…` line)
+**Load the key.** Copy the private key (the `AGE-SECRET-KEY-PQ-1…` line, or `AGE-SECRET-KEY-1…` for an older classical key)
 from where it is kept, or type it from the offline copy, and paste it at
 the silent prompt:
 
@@ -402,8 +402,8 @@ Results of [dr-testing.md](dr-testing.md), newest first.
 
 | Date       | Host     | Tier  | Object               | Created (UTC)        | Size (B) | Key                              | Level | Checks                                        | Time   | Outcome | By      |
 | ---------- | -------- | ----- | -------------------- | -------------------- | -------- | -------------------------------- | ----- | --------------------------------------------- | ------ | ------- | ------- |
-| YYYY-MM-DD | `host-a` | daily | `YYYY-MM-DD.tar.age` | YYYY-MM-DDThh:mm:ssZ | 12345678 | `age1xxxxxxxx…yyyyyy` (operator) | 2     | checksums OK; row counts match; smoke test OK | 25 min | PASS    | `<who>` |
-| YYYY-MM-DD | `host-a` | daily | `YYYY-MM-DD.tar.age` | YYYY-MM-DDThh:mm:ssZ | 12345678 | `age1zzzzzzzz…wwwwww` (recovery) | 1     | decrypts, every `--expect` present            | 5 min  | PASS    | `<who>` |
+| YYYY-MM-DD | `host-a` | daily | `YYYY-MM-DD.tar.age` | YYYY-MM-DDThh:mm:ssZ | 12345678 | `age1pq1xxxxx…yyyyyy` (operator) | 2     | checksums OK; row counts match; smoke test OK | 25 min | PASS    | `<who>` |
+| YYYY-MM-DD | `host-a` | daily | `YYYY-MM-DD.tar.age` | YYYY-MM-DDThh:mm:ssZ | 12345678 | `age1pq1zzzzz…wwwwww` (recovery) | 1     | decrypts, every `--expect` present            | 5 min  | PASS    | `<who>` |
 ```
 
 - **Key:** the first 12 and last 6 characters of the public key that the
