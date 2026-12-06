@@ -28,7 +28,7 @@ SCRIPT = ROOT / "scripts" / "issue-age-key"
 ALT_ON = b"\x1b[?1049h"
 ALT_OFF = b"\x1b[?1049l"
 PUBLIC = rb"Public key:   (age1[0-9a-z]+)"
-SECRET = rb"Private key:  (AGE-SECRET-KEY-1[0-9A-Z]+)"
+SECRET = rb"Private key:  (AGE-SECRET-KEY-(?:PQ-)?1[0-9A-Z]+)"
 PROMPT = rb"paste the private key back"
 AGAIN = rb"Show the key again\? \[y/N\] "
 BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l".upper()
@@ -39,6 +39,8 @@ pytestmark = pytest.mark.skipif(not shutil.which("age-keygen"), reason="age is n
 WRAPPER = """#!/bin/bash
 {{ printf 'ARGS:'; printf ' %q' "$@"; echo; env; }} >>"$WRAP_LOG"
 if [ -n "${{SLOW_KEYGEN:-}}" ] && [ "$1" = -o ]; then touch "$SLOW_KEYGEN"; sleep 2; fi
+# Stands in for an age-keygen older than 1.4, which makes classical keys.
+if [ -n "${{CLASSIC_KEYGEN:-}}" ] && [ "$1" = -o ]; then exec {real} -pq=false "$@"; fi
 exec {real} "$@"
 """
 
@@ -150,7 +152,7 @@ class Term:
 def other_secret():
     """The private key of a different, valid pair."""
     out = subprocess.run(["age-keygen"], capture_output=True, text=True, check=True).stdout
-    return re.search(r"AGE-SECRET-KEY-1[0-9A-Z]+", out).group(0)
+    return re.search(r"AGE-SECRET-KEY-(?:PQ-)?1[0-9A-Z]+", out).group(0)
 
 
 def typo(secret):
@@ -193,6 +195,8 @@ def test_issues_a_key_proved_saved(ctx):
     normal = term.normal_screen()
     assert b"the operator key is issued" in normal
     assert public.encode() in normal
+    # Post-quantum (ML-KEM-768 + X25519), as age 1.4 makes by default.
+    assert public.startswith("age1pq1")
     assert b"offsite_backup_age_recipients" in normal
     # Shown once, and the paste back wasn't echoed.
     assert term.out.count(secret.encode()) == 1
@@ -311,6 +315,15 @@ def test_refuses_to_run_inside_claude_code(ctx):
     assert b"refusing to run inside Claude Code" in term.out
     assert ALT_ON not in term.out
     assert not ctx.log.exists()
+
+
+def test_refuses_a_classical_key(ctx):
+    ctx.env["CLASSIC_KEYGEN"] = "1"
+    term = Term(ctx.args, ctx.env)
+    assert term.finish() == 1
+    assert b"classical (X25519) key" in term.out
+    assert b"age 1.4.0 or later" in term.out
+    assert b"AGE-SECRET-KEY" not in term.out
 
 
 def test_refuses_a_work_directory_on_disk(ctx):

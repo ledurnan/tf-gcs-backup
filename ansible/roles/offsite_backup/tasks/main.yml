@@ -26,13 +26,67 @@
     - name: Install the tools the backup uses
       ansible.builtin.apt:
         name:
-          - age
           - python3
           - curl
           - tar
         state: present
         update_cache: true
         cache_valid_time: 3600
+
+    # age from the upstream release: the distribution's is too old for
+    # post-quantum recipients. /usr/local/bin comes before /usr/bin on the
+    # backup service's PATH, and the old package is removed anyway.
+    - name: Remove the distribution's age package
+      ansible.builtin.apt:
+        name: age
+        state: absent
+
+    - name: Check whether this age version is already unpacked
+      ansible.builtin.stat:
+        path: "{{ offsite_backup_age_install_root }}/{{ offsite_backup_age_version }}/age"
+      register: offsite_backup_age_unpacked
+
+    - name: Install age from the upstream release, version {{ offsite_backup_age_version }}
+      when: not (ansible_check_mode and not offsite_backup_age_unpacked.stat.exists)
+      vars:
+        offsite_backup_age_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+        offsite_backup_age_tarball: >-
+          {{ offsite_backup_age_install_root }}/age-v{{ offsite_backup_age_version }}-linux-{{ offsite_backup_age_arch }}.tar.gz
+      block:
+        - name: Create the age version directory
+          ansible.builtin.file:
+            path: "{{ offsite_backup_age_install_root }}/{{ offsite_backup_age_version }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: Download the age release (checksum verified)
+          ansible.builtin.get_url:
+            url: >-
+              https://github.com/FiloSottile/age/releases/download/v{{ offsite_backup_age_version
+              }}/age-v{{ offsite_backup_age_version }}-linux-{{ offsite_backup_age_arch }}.tar.gz
+            dest: "{{ offsite_backup_age_tarball }}"
+            checksum: "sha256:{{ offsite_backup_age_sha256[offsite_backup_age_arch] }}"
+            owner: root
+            group: root
+            mode: "0644"
+
+        - name: Unpack the age release
+          ansible.builtin.unarchive:
+            src: "{{ offsite_backup_age_tarball }}"
+            dest: "{{ offsite_backup_age_install_root }}/{{ offsite_backup_age_version }}"
+            remote_src: true
+            extra_opts: [--strip-components=1]
+            creates: "{{ offsite_backup_age_install_root }}/{{ offsite_backup_age_version }}/age"
+
+        - name: Link age into /usr/local/bin
+          ansible.builtin.file:
+            src: "{{ offsite_backup_age_install_root }}/{{ offsite_backup_age_version }}/{{ item }}"
+            dest: "/usr/local/bin/{{ item }}"
+            state: link
+            force: true
+          loop: [age, age-keygen, age-inspect, age-plugin-pq]
 
     - name: Install the Google Cloud apt signing key
       ansible.builtin.get_url:

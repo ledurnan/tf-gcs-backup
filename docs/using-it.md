@@ -137,8 +137,17 @@ scripts/issue-age-key --name recovery
 It shows the private key once, on a screen that is cleared afterwards,
 then asks you to paste it back from where you saved it. Only when that
 matches is the key issued, and only then does it print the public key
-(`age1...`). Nothing is written to disk. If it fails or is interrupted
-first, the key is not issued: don't use its public key.
+(`age1pq1...`, about 2,000 characters). Nothing is written to disk. If it
+fails or is interrupted first, the key is not issued: don't use its public
+key.
+
+Keys are post-quantum (ML-KEM-768 + X25519), so backups recorded today can't
+be decrypted later by a quantum computer. That needs age 1.4.0 or later on
+the machine issuing the key; with an older age the script stops rather than
+issue a classical key. The role installs age 1.4.0 on each backup host. A
+host's recipients must be all post-quantum or all classical, since age can't
+encrypt to a mix; once they are all post-quantum, set
+`offsite_backup_age_require_pq: true`.
 
 It runs itself in a systemd scope that may not swap, and refuses to run
 if it can't ([swap guard](swap-guard.md)). Check a machine first with

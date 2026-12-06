@@ -81,10 +81,29 @@ offsite_backup_growth_min_size: "64M"
 
 # --- Encryption -------------------------------------------------------
 
-# REQUIRED. One or more age public keys (age1...). The matching private
-# keys must never be on this host. Two recipients (an everyday operator
-# key and an offline recovery key) mean losing one isn't fatal.
+# REQUIRED. One or more age public keys. The matching private keys must
+# never be on this host. Two recipients (an everyday operator key and an
+# offline recovery key) mean losing one isn't fatal.
+#
+# New keys are post-quantum (age1pq1..., about 2,000 characters; issue-age-key
+# makes them with age 1.4+). age won't encrypt one file to a mix of
+# post-quantum and classical (age1...) recipients, so the list is all one or
+# the other; the role refuses a mix.
 offsite_backup_age_recipients: []
+
+# Refuse classical (X25519) recipients. Off by default so hosts still on
+# classical keys keep working while their keys are replaced; turn it on once
+# a host's recipients are post-quantum.
+offsite_backup_age_require_pq: false
+
+# age from the upstream release, not apt (Ubuntu 24.04 ships 1.1.1, which
+# can't encrypt to post-quantum recipients). Checksums verified against the
+# digests GitHub records for the release assets.
+offsite_backup_age_version: "1.4.0"
+offsite_backup_age_sha256:
+  amd64: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  # pragma: allowlist secret (public release digest)
+  arm64: 2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436  # pragma: allowlist secret (public release digest)
+offsite_backup_age_install_root: /usr/local/lib/age
 
 # --- Credential -------------------------------------------------------
 

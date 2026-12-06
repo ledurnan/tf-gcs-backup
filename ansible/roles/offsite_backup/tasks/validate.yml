@@ -71,8 +71,32 @@
         == offsite_backup_age_recipients | length
     fail_msg: >-
       Every entry in offsite_backup_age_recipients must be an age public key
-      (age1...). Never put a private key (AGE-SECRET-KEY-...) on the host.
+      (age1pq1... or age1...). Never put a private key (AGE-SECRET-KEY-...) on the host.
     quiet: true
+
+# age won't encrypt one file to a mix of post-quantum and classical
+# recipients: refuse it here rather than at the first backup.
+- name: Assert the recipients are all post-quantum or all classical
+  ansible.builtin.assert:
+    that:
+      - (offsite_backup_age_recipients | select('match', '^age1pq1') | list | length)
+        in [0, offsite_backup_age_recipients | length]
+    fail_msg: >-
+      offsite_backup_age_recipients mixes post-quantum (age1pq1...) and
+      classical (age1...) keys, and age can't encrypt to both at once.
+      Replace every classical key with a post-quantum one.
+    quiet: true
+
+- name: Assert the recipients are post-quantum, where that is required
+  ansible.builtin.assert:
+    that:
+      - offsite_backup_age_recipients | reject('match', '^age1pq1') | list | length == 0
+    fail_msg: >-
+      offsite_backup_age_require_pq is on, but some recipients are classical
+      (age1... rather than age1pq1...). Issue post-quantum keys with
+      issue-age-key (age 1.4+).
+    quiet: true
+  when: offsite_backup_age_require_pq | bool
 
 - name: Assert each tier is well formed
   ansible.builtin.assert:

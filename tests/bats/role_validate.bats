@@ -34,6 +34,12 @@ refused() {
 @test "refused: a v0.1 bucket" { refused '{"offsite_backup_bucket": "example-host-backup"}'; }
 @test "refused: no tiers" { refused '{"offsite_backup_tiers": []}'; }
 @test "refused: no recipients" { refused '{"offsite_backup_age_recipients": []}'; }
+@test "post-quantum recipients pass" {
+  validate -e '{"offsite_backup_age_recipients": ["age1pq1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq", "age1pq1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"], "offsite_backup_age_require_pq": true}'
+  [ "$status" -eq 0 ]
+}
+@test "refused: post-quantum and classical recipients mixed" { refused '{"offsite_backup_age_recipients": ["age1pq1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq", "age1exampleexampleexampleexampleexampleexampleexampleexampleex"]}'; }
+@test "refused: a classical recipient when post-quantum is required" { refused '{"offsite_backup_age_require_pq": true}'; }
 @test "refused: a private key as a recipient" { refused '{"offsite_backup_age_recipients": ["AGE-SECRET-KEY-1EXAMPLE"]}'; }
 @test "refused: nothing to back up" { refused '{"offsite_backup_paths": [], "offsite_backup_pre_command": ""}'; }
 @test "refused: a relative path" { refused '{"offsite_backup_paths": ["etc/example"]}'; }
