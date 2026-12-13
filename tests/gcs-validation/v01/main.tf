@@ -28,7 +28,7 @@ module "writer_role" {
 }
 
 module "upgraded" {
-  source             = "git::https://github.com/ledurnan/tf-gcs-backup.git//modules/backup-target?ref=v0.4.0"
+  source             = "git::https://github.com/ledurnan/tf-gcs-backup.git//modules/backup-target?ref=v0.5.0"
   project            = var.project
   location           = var.location
   bucket_name        = "${var.name_prefix}-upg"
